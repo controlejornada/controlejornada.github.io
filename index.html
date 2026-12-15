@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Controle de Jornada</title>
+  <link rel="icon" type="image/png" href="clock.png">
+  <style>
+    :root {
+      --card: rgba(0, 0, 0, 0.85);
+      --card-borda: rgba(255, 255, 255, 0.1);
+      --texto: #ffffff;
+      --suave: #a9b1c4;
+      --violeta: #a78bfa;
+      --verde: #34d399;
+      --ambar: #fbbf24;
+      --vermelho: #fb7185;
+
+      /* Cores do tema (azul original); cada tema redefine estas variáveis no body */
+      --tema-claro: cyan;          /* início dos degradês */
+      --tema-escuro: #2869EB;      /* fim dos degradês */
+      --tema-botao: dodgerblue;    /* botões e seleção */
+      --tema-hover: deepskyblue;   /* hover e foco */
+      --tema-rgb: 0, 191, 255;     /* brilhos e fundos translúcidos */
+      --tema-texto: #22d3ee;       /* textos de destaque */
+    }
+
+    body[data-tema="rosa"] {
+      --tema-claro: #f8c8da;
+      --tema-escuro: #b8698a;
+      --tema-botao: #c47595;
+      --tema-hover: #d891ad;
+      --tema-rgb: 226, 150, 180;
+      --tema-texto: #f4b3cb;
+    }
+
+    body[data-tema="verde"] {
+      --tema-claro: #b5ecc8;
+      --tema-escuro: #4c9474;
+      --tema-botao: #4f9a78;
+      --tema-hover: #68b48f;
+      --tema-rgb: 110, 190, 150;
+      --tema-texto: #9fe0b8;
+    }
+
+    body[data-tema="vermelho"] {
+      --tema-claro: #f6b1a9;
+      --tema-escuro: #a94a53;
+      --tema-botao: #b9565f;
+      --tema-hover: #cf7178;
+      --tema-rgb: 214, 120, 126;
+      --tema-texto: #f3a39b;
+    }
+
+    body[data-tema="amarelo"] {
+      --tema-claro: #fbe6a0;
+      --tema-escuro: #b8913f;
+      --tema-botao: #b38a38;
+      --tema-hover: #c9a24e;
+      --tema-rgb: 222, 185, 100;
+      --tema-texto: #f5d98a;
+    }
+
+    /* Natal: vermelho com toques de dourado */
+    body[data-tema="natal"] {
+      --tema-claro: #ffd27a;
+      --tema-escuro: #ff4655;
+      --tema-botao: #d81f30;
+      --tema-hover: #f03a4a;
+      --tema-rgb: 255, 90, 100;
+      --tema-texto: #ffb4ba;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background-image: linear-gradient(45deg, cyan, #2869EB);
+      background-attachment: fixed;
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--texto);
+      overflow-x: hidden;
+    }
+
+    /* ---------- Temas de cor (o azul original fica no body; os demais aparecem por cima) ---------- */
+    .fundos {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+    }
+
+    .fundos span {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    .fundos [data-tema="rosa"],     .temas [data-tema="rosa"]     { background-image: linear-gradient(45deg, #f3d3df, #c58aa5); }
+    .fundos [data-tema="verde"],    .temas [data-tema="verde"]    { background-image: linear-gradient(45deg, #c9e6d2, #5e9b80); }
+    .fundos [data-tema="vermelho"], .temas [data-tema="vermelho"] { background-image: linear-gradient(45deg, #f0b8b0, #b0525a); }
+    .fundos [data-tema="amarelo"],  .temas [data-tema="amarelo"]  { background-image: linear-gradient(45deg, #f5e8b8, #c9a24e); }
+    .temas [data-tema="azul"] { background-image: linear-gradient(45deg, cyan, #2869EB); }
+
+    .fundos [data-tema="natal"] {
+      background-image:
+        radial-gradient(ellipse at 50% -10%, rgba(255, 210, 130, 0.35), transparent 55%),
+        radial-gradient(ellipse at 10% 100%, rgba(60, 0, 10, 0.6), transparent 60%),
+        linear-gradient(160deg, #6d0a16 0%, #a3121f 40%, #c81e2c 65%, #7a0c18 100%);
+    }
+
+    .temas [data-tema="natal"] {
+      background-image: linear-gradient(45deg, #7a0c18, #e0303f);
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    body[data-tema="rosa"] .fundos [data-tema="rosa"],
+    body[data-tema="verde"] .fundos [data-tema="verde"],
+    body[data-tema="vermelho"] .fundos [data-tema="vermelho"],
+    body[data-tema="amarelo"] .fundos [data-tema="amarelo"],
+    body[data-tema="natal"] .fundos [data-tema="natal"] { opacity: 1; }
+
+    /* ---------- Efeitos de Natal: pisca-pisca no topo e neve caindo ---------- */
+    .luzes,
+    #neve {
+      position: fixed;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    #neve { inset: 0; }
+    .luzes { top: 0; left: 0; right: 0; height: 60px; }
+    .luzes svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+    body[data-tema="natal"] .luzes,
+    body[data-tema="natal"] #neve { opacity: 1; }
+
+    .lampada {
+      position: absolute;
+      width: 11px;
+      height: 17px;
+      margin-left: -5.5px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      background: var(--cor);
+      box-shadow: 0 0 10px 2px var(--cor);
+      transform: rotate(var(--giro));
+      transform-origin: top center;
+      animation: piscarLuz var(--dur) ease-in-out var(--atraso) infinite;
+    }
+
+    .lampada::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: 2.5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: #26332a;
+    }
+
+    @keyframes piscarLuz {
+      0%, 100% { opacity: 1; filter: brightness(1.15); }
+      50% { opacity: 0.35; filter: brightness(0.6); }
+    }
+
+    body[data-tema="natal"] .grade { padding-top: 100px; } /* espaço para o pisca-pisca e o gorro */
+
+    body[data-tema="natal"] .tela-hora,
+    body[data-tema="natal"] .cartao-resultado {
+      box-shadow: 0 0 0 1px rgba(255, 210, 130, 0.25), 0 0 25px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Gorro de Natal na ponta superior esquerda do cartão principal */
+    .tela-hora { position: relative; }
+
+    .gorro {
+      display: none;
+      position: absolute;
+      top: -52px;
+      left: -42px;
+      width: 118px;
+      z-index: 2;
+      pointer-events: none;
+      transform: rotate(-28deg); /* "pendurado" na ponta superior esquerda do cartão */
+      transform-origin: center;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+    }
+
+    body[data-tema="natal"] .gorro { display: block; }
+
+    @media (max-width: 520px) {
+      .gorro { left: -14px; width: 96px; } /* no celular o cartão encosta na lateral da tela */
+    }
+
+    /* Papai Noel com o trenó atravessando o fundo de tempos em tempos */
+    .papai-noel {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 280px;
+      z-index: -1;
+      pointer-events: none;
+      color: rgba(35, 0, 8, 0.55);
+      animation: voarTreno 30s linear 3s infinite;
+      transform: translate(-340px, 30vh);
+    }
+
+    body[data-tema="natal"] .papai-noel { display: block; }
+
+    .papai-noel svg { display: block; width: 100%; animation: balancarTreno 1.4s ease-in-out infinite alternate; }
+    .papai-noel .brilho { fill: #ffd98a; animation: piscar 1s ease-in-out infinite; }
+    .papai-noel .brilho:nth-child(2n) { animation-delay: -0.5s; }
+
+    @keyframes voarTreno {
+      0% { transform: translate(-340px, 34vh) rotate(-5deg); }
+      45%, 100% { transform: translate(calc(100vw + 40px), 6vh) rotate(-5deg); }
+    }
+
+    @keyframes balancarTreno {
+      from { transform: translateY(-4px); }
+      to { transform: translateY(4px); }
+    }
+
+    @media (max-width: 520px) {
+      .papai-noel { width: 200px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .papai-noel { display: none !important; }
+    }
+
+    /* Botão 🎨 fixo no canto; as cores aparecem ao lado dele ao clicar */
+    .temas {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 15;
+    }
+
+    .temas-botao {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 2px solid rgba(var(--tema-rgb), 0.6);
+      border-radius: 50%;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      background-color: rgba(0, 0, 0, 0.6);
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+      transition: 0.3s;
+    }
+
+    .temas-botao:hover,
+    .temas-botao[aria-expanded="true"] { transform: rotate(-15deg) scale(1.08); border-color: var(--tema-hover); }
+
+    .temas-opcoes {
+      position: absolute;
+      top: 50%;
+      right: 48px;
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 99px;
+      background-color: rgba(0, 0, 0, 0.6);
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+      transform: translateY(-50%);
+      animation: abrirTemas 0.25s ease both;
+    }
+
+    .temas-opcoes[hidden] { display: none; }
+
+    @keyframes abrirTemas {
+      from { opacity: 0; transform: translate(10px, -50%); }
+    }
+
+    .temas-opcoes button {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .temas-opcoes button:hover { transform: scale(1.15); }
+    .temas-opcoes button[aria-pressed="true"] { border-color: white; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+
+    /* ---------- Tons de fundo por situação (só aparecem quando necessário) ---------- */
+    .aurora {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .aurora span {
+      position: absolute;
+      width: 60vmax;
+      height: 60vmax;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0;
+      transition: opacity 2s ease, background 2s ease;
+      animation: flutuar 24s ease-in-out infinite alternate;
+    }
+
+    .aurora span:nth-child(1) { top: -22vmax; left: -18vmax; background: var(--violeta); }
+    .aurora span:nth-child(2) { bottom: -25vmax; right: -18vmax; background: var(--ambar); animation-delay: -8s; }
+    .aurora span:nth-child(3) { top: 30%; left: 35%; width: 35vmax; height: 35vmax; background: var(--ambar); animation-delay: -16s; }
+
+    body[data-fase="intervalo"] .aurora span:nth-child(1) { opacity: 0.5; }
+    body[data-fase="extra"] .aurora span:nth-child(2) { opacity: 0.65; }
+    body[data-fase="extra"] .aurora span:nth-child(3) { opacity: 0.3; }
+    body[data-fase="excedido"] .aurora span:nth-child(2),
+    body[data-fase="excedido"] .aurora span:nth-child(3) { background: #e11d48; opacity: 0.6; }
+
+    @keyframes flutuar {
+      to { transform: translate(8vmax, 6vmax) scale(1.15); }
+    }
+
+    /* ---------- Estrutura ---------- */
+    .grade {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+      width: 100%;
+      max-width: 1160px;
+      padding: 24px 16px;
+      box-sizing: border-box;
+    }
+
+    .tela-hora {
+      background-color: var(--card);
+      padding: 50px 60px;
+      border-radius: 15px;
+      color: white;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+      width: 340px;
+      text-align: center;
+    }
+
+    .cartao-resultado {
+      flex: 1 1 480px;
+      max-width: 620px;
+      padding: 40px;
+      box-sizing: border-box;
+      background-color: var(--card);
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+      animation: surgirLado 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes surgirLado {
+      from { opacity: 0; transform: translateX(30px); }
+    }
+
+    @media (max-width: 520px) {
+      .tela-hora { width: 100%; padding: 32px 24px; box-sizing: border-box; }
+      .tela-hora input { box-sizing: border-box; }
+      .cartao-resultado { padding: 24px 20px; }
+      .grade { padding-top: 68px; } /* espaço para o botão de tema no celular */
+    }
+
+    /* ---------- Formulário (igual ao original) ---------- */
+    h1 {
+      margin-bottom: 6px;
+    }
+
+    .relogio {
+      margin-bottom: 26px;
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .relogio b {
+      color: white;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Aviso de que as regras já seguem a escala 5x2 */
+    .aviso-jornada {
+      display: inline-block;
+      margin: -12px 0 10px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      color: var(--tema-texto);
+      background-color: rgba(var(--tema-rgb), 0.14);
+      border: 1px solid rgba(var(--tema-rgb), 0.4);
+      cursor: help;
+    }
+
+    .aviso-jornada b { color: white; }
+    body.modo-classico .aviso-jornada { margin-top: -18px; }
+
+    label {
+      display: block;
+      text-align: left;
+      margin: 15px 0 5px;
+      font-size: 14px;
+      color: #ddd;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #444;
+      border-radius: 8px;
+      background-color: #fff;
+      color: #000;
+      font-size: 15px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+      transition: 0.3s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--tema-hover);
+      box-shadow: 0 0 5px var(--tema-hover);
+    }
+
+    .dica {
+      margin: 22px 0 0;
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .erro {
+      display: none;
+      margin-top: 20px;
+      color: #ff4444;
+      font-weight: bold;
+    }
+
+    .erro.ativo { display: block; animation: tremer 0.45s; }
+
+    @keyframes tremer {
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .acoes {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .link {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 8px;
+      background: none;
+      color: #aaa;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .link:hover { color: white; background-color: rgba(255, 255, 255, 0.1); }
+    .link[aria-pressed="true"] { color: var(--tema-hover); background-color: rgba(var(--tema-rgb), 0.12); }
+
+    /* ---------- Seletor de modo ---------- */
+    .modos {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 99px;
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .modos button {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 99px;
+      background: none;
+      color: #aaa;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .modos button:hover { color: white; }
+    .modos button[aria-pressed="true"] { background-color: var(--tema-botao); color: white; }
+
+    /* ---------- Modo clássico (código original) ---------- */
+    .so-classico { display: none; }
+    body.modo-classico .so-classico { display: block; }
+    body.modo-classico .so-novo { display: none !important; }
+    body.modo-classico h1 { margin-bottom: 30px; }
+
+    .botao {
+      background-color: var(--tema-botao);
+      border: none;
+      padding: 15px;
+      width: 100%;
+      border-radius: 10px;
+      color: white;
+      font-size: 15px;
+      margin-top: 25px;
+      transition: 0.3s;
+    }
+
+    .botao:hover {
+      background-color: var(--tema-hover);
+      cursor: pointer;
+      transform: scale(1.03);
+    }
+
+    .result {
+      margin-top: 25px;
+      border-radius: 10px;
+      padding: 5px;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .result p {
+      margin: 6px 0;
+    }
+
+    .error {
+      color: #ff4444;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .info-circle {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+      text-align: center;
+      border-radius: 50%;
+      background-color: white;
+      color: black;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: help;
+    }
+
+    /* ---------- Resumo ---------- */
+    .resumo {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    @media (max-width: 560px) {
+      .resumo { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    }
+
+    .anel { position: relative; width: 200px; height: 200px; }
+    .anel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .anel circle { fill: none; stroke-width: 12; }
+    .anel .trilho { stroke: rgba(255, 255, 255, 0.08); }
+
+    .anel .progresso {
+      stroke: url(#gNormal);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s ease;
+      filter: drop-shadow(0 0 8px rgba(var(--tema-rgb), 0.55));
+    }
+
+    .anel[data-fase="intervalo"] .progresso { stroke: url(#gIntervalo); filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.55)); }
+    .anel[data-fase="extra"] .progresso { stroke: url(#gExtra); filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)); }
+    .anel[data-fase="excedido"] .progresso { stroke: url(#gExcedido); filter: drop-shadow(0 0 10px rgba(251, 113, 133, 0.7)); }
+    .anel[data-fase="excedido"] { animation: pulsar 1.6s ease-in-out infinite; }
+    .anel[data-fase="extra"] { cursor: pointer; }
+
+    @keyframes pulsar { 50% { transform: scale(1.03); } }
+
+    .anel-centro {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .anel-centro strong { font-size: 28px; font-variant-numeric: tabular-nums; }
+    .anel-centro small { color: var(--suave); font-size: 12px; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--tema-texto);
+      background: rgba(var(--tema-rgb), 0.14);
+    }
+
+    .chip::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: piscar 1.4s ease-in-out infinite;
+    }
+
+    @keyframes piscar { 50% { opacity: 0.25; } }
+
+    .chip[data-fase="antes"] { color: var(--suave); background: rgba(255, 255, 255, 0.08); }
+    .chip[data-fase="intervalo"] { color: var(--violeta); background: rgba(167, 139, 250, 0.14); }
+    .chip[data-fase="extra"] { color: var(--ambar); background: rgba(251, 191, 36, 0.14); }
+    .chip[data-fase="excedido"] { color: var(--vermelho); background: rgba(251, 113, 133, 0.16); }
+
+    .destaque .rotulo { color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .destaque .saida {
+      font-size: 60px;
+      font-weight: bold;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(120deg, #fff 30%, var(--tema-texto));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .destaque p { margin: 8px 0 16px; font-size: 14px; line-height: 1.5; }
+
+    .barra-pct { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+
+    .barra-pct span {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background-image: linear-gradient(90deg, var(--tema-claro), var(--tema-escuro));
+      transition: width 1s ease;
+    }
+
+    .pct-legenda { margin-top: 8px; color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    /* ---------- Compartilhar ---------- */
+    .cartao-resultado { position: relative; }
+
+    /* Ícone discreto no canto superior direito do cartão */
+    .compartilhar { position: absolute; top: 14px; right: 14px; z-index: 5; }
+
+    .botao-compartilhar {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: none;
+      color: var(--suave);
+      opacity: 0.55;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .botao-compartilhar svg { width: 18px; height: 18px; }
+
+    .botao-compartilhar:hover,
+    .botao-compartilhar[aria-expanded="true"] { opacity: 1; color: var(--tema-texto); background-color: rgba(255, 255, 255, 0.08); }
+
+    .opcoes-compartilhar {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      min-width: 190px;
+      padding: 6px;
+      border-radius: 12px;
+      background-color: rgba(10, 12, 20, 0.97);
+      border: 1px solid var(--card-borda);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      animation: surgir 0.2s ease both;
+    }
+
+    .opcoes-compartilhar[hidden] { display: none; }
+
+    .opcoes-compartilhar button {
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      background: none;
+      color: var(--texto);
+      font: inherit;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .opcoes-compartilhar button:hover { background-color: rgba(var(--tema-rgb), 0.15); }
+    .opcoes-compartilhar button[hidden] { display: none; }
+
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 420px) { .tiles { grid-template-columns: 1fr; } }
+
+    .tile {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-borda);
+      transition: transform 0.25s, border-color 0.25s;
+    }
+
+    .tile:hover { transform: translateY(-3px); border-color: rgba(var(--tema-rgb), 0.5); }
+    .tile span { display: block; color: var(--suave); font-size: 12px; }
+    .tile strong { display: block; margin: 6px 0 2px; font-size: 22px; font-variant-numeric: tabular-nums; }
+    .tile small { color: #7d869b; font-size: 11px; }
+
+    .secao-titulo {
+      margin: 30px 0 14px;
+      font-size: 12px;
+      color: var(--suave);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: color 0.4s;
+    }
+
+    /* Título "Inconsistências" chama a atenção quando há inconsistência */
+    .secao-titulo.com-falha {
+      color: var(--vermelho);
+      animation: piscarTitulo 1.6s ease-in-out infinite;
+    }
+
+    .secao-titulo .contador {
+      display: inline-block;
+      min-width: 18px;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      letter-spacing: 0;
+      text-align: center;
+      color: #fff;
+      background-color: #e11d48;
+    }
+
+    @keyframes piscarTitulo {
+      50% { opacity: 0.55; }
+    }
+
+    /* ---------- Linha do tempo ---------- */
+    .lt { position: relative; padding-top: 30px; }
+    .lt-barra { position: relative; height: 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); }
+    .lt-seg { position: absolute; top: 0; height: 100%; }
+    .lt-seg.trabalho { background-image: linear-gradient(90deg, var(--tema-claro), var(--tema-escuro)); }
+    .lt-seg.primeiro { border-radius: 99px 0 0 99px; }
+    .lt-seg.intervalo { background: repeating-linear-gradient(-45deg, rgba(167, 139, 250, 0.9) 0 4px, rgba(167, 139, 250, 0.45) 4px 8px); }
+    .lt-seg.tolerancia { background: linear-gradient(90deg, var(--ambar), var(--vermelho)); border-radius: 0 99px 99px 0; }
+
+    .lt-futuro {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      border-radius: 0 99px 99px 0;
+      background: rgba(0, 0, 0, 0.6);
+      transition: left 1s linear;
+    }
+
+    .lt-tick { position: absolute; top: -3px; width: 2px; height: 18px; border-radius: 2px; background: rgba(255, 255, 255, 0.55); transform: translateX(-1px); }
+
+    .lt-agora {
+      position: absolute;
+      top: -26px;
+      bottom: -6px;
+      width: 2px;
+      background: #fff;
+      transform: translateX(-1px);
+      box-shadow: 0 0 10px #fff;
+      transition: left 1s linear;
+    }
+
+    .lt-agora span {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translate(-50%, -100%);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      white-space: nowrap;
+      color: #000;
+      background: #fff;
+    }
+
+    .lt-agora.borda-esq span { transform: translate(-8px, -100%); }
+    .lt-agora.borda-dir span { transform: translate(calc(-100% + 8px), -100%); }
+
+    .lt-marcos { position: relative; height: 46px; margin-top: 8px; }
+
+    .lt-marco {
+      position: absolute;
+      top: 4px;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--suave);
+      white-space: nowrap;
+    }
+
+    .lt-marco b { color: #fff; font-variant-numeric: tabular-nums; }
+    .lt-marco.linha2 { top: 24px; }
+    .lt-marco.esq { transform: none; }
+    .lt-marco.dir { transform: translateX(-100%); }
+
+    /* ---------- Inconsistências ---------- */
+    .regras { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+
+    .regra {
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-borda);
+      transition: background 0.4s, border-color 0.4s;
+    }
+
+    .regra .ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: bold;
+      font-size: 16px;
+      color: var(--verde);
+      background: rgba(52, 211, 153, 0.14);
+    }
+
+    .regra strong { display: block; font-size: 14px; }
+    .regra small { display: block; margin-top: 2px; color: var(--suave); font-size: 12px; line-height: 1.4; }
+
+    .selo {
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+      color: var(--verde);
+      background: rgba(52, 211, 153, 0.12);
+    }
+
+    .regra.alerta { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.07); }
+    .regra.alerta .ico, .regra.alerta .selo { color: var(--ambar); background: rgba(251, 191, 36, 0.14); }
+    .regra.falha { border-color: rgba(251, 113, 133, 0.5); background: rgba(251, 113, 133, 0.09); }
+    .regra.falha .ico, .regra.falha .selo { color: var(--vermelho); background: rgba(251, 113, 133, 0.16); }
+
+    @media (max-width: 480px) {
+      .regra { grid-template-columns: 34px 1fr; }
+      .regra .selo { grid-column: 2; justify-self: start; }
+    }
+
+    .regras-rodape {
+      margin: 22px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--card-borda);
+      color: var(--suave);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    /* ---------- Entrada animada ---------- */
+    .surgir { animation: surgir 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+    @keyframes surgir {
+      from { opacity: 0; transform: translateY(14px); }
+    }
+
+    /* ---------- Toast e confete ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 20;
+      max-width: calc(100% - 32px);
+      box-sizing: border-box;
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.9);
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, 140%);
+      transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s, visibility 0.5s;
+    }
+
+    .toast.ativo { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+    #confete { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="fundos" aria-hidden="true">
+    <span data-tema="rosa"></span><span data-tema="verde"></span><span data-tema="vermelho"></span><span data-tema="amarelo"></span><span data-tema="natal"></span>
+  </div>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <canvas id="neve" aria-hidden="true"></canvas>
+  <div class="luzes" id="luzes" aria-hidden="true"></div>
+
+  <!-- Papai Noel e as renas (silhueta), com um rastro de brilhos -->
+  <div class="papai-noel" aria-hidden="true">
+    <svg viewBox="0 0 320 90" fill="currentColor">
+      <defs>
+        <g id="rena">
+          <ellipse cx="0" cy="0" rx="17" ry="7"/>
+          <path d="M12 -3 L22 -16 L28 -14 L18 1 Z"/>
+          <ellipse cx="28" cy="-17" rx="6.5" ry="4"/>
+          <path d="M25 -20 l-3 -9 M23.5 -26 l-5 -2 M29 -21 l2 -9 M30 -27 l4 -3 M-16 -2 l-6 -4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M-11 3 l-11 8 M-7 4 l-6 11 M9 4 l9 9 M12 3 l12 4" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+      </defs>
+      <g>
+        <circle class="brilho" cx="8" cy="60" r="1.6"/>
+        <circle class="brilho" cx="20" cy="55" r="2.2"/>
+        <circle class="brilho" cx="31" cy="63" r="1.4"/>
+        <circle class="brilho" cx="40" cy="57" r="2"/>
+        <circle class="brilho" cx="50" cy="62" r="1.5"/>
+      </g>
+      <!-- trenó -->
+      <path d="M58 66 Q 60 75 72 75 L 140 75 Q 152 75 157 62" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M80 62 L 78 74 M 132 62 L 134 74" stroke="currentColor" stroke-width="2.5"/>
+      <path d="M66 42 L 140 42 Q 150 42 152 52 L 150 62 L 76 62 Q 64 62 64 52 Z"/>
+      <path d="M66 44 Q 55 31 63 24 Q 70 21 72 30" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- saco de presentes -->
+      <ellipse cx="82" cy="34" rx="13" ry="12"/>
+      <path d="M78 23 l4 -6 l4 6 Z"/>
+      <!-- Papai Noel -->
+      <ellipse cx="106" cy="34" rx="15" ry="13"/>
+      <circle cx="113" cy="18" r="7"/>
+      <path d="M107 14 Q 113 0 125 4 L 123 8 Q 117 6 119 14 Z"/>
+      <circle cx="126" cy="5" r="2.6"/>
+      <path d="M113 31 L 134 39" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      <!-- rédeas e renas -->
+      <path d="M134 40 Q 180 30 223 25 M 223 25 Q 260 16 290 14" stroke="currentColor" stroke-width="1.2" fill="none"/>
+      <use href="#rena" x="200" y="42"/>
+      <use href="#rena" x="265" y="31"/>
+    </svg>
+  </div>
+
+  <canvas id="confete" aria-hidden="true"></canvas>
+
+  <nav class="temas" id="temas" aria-label="Tema de cores">
+    <button class="temas-botao" id="botaoTemas" aria-expanded="false" aria-controls="temasOpcoes" title="Tema de cores">🎨</button>
+    <div class="temas-opcoes" id="temasOpcoes" hidden>
+    <button data-tema="natal" title="Natal" aria-label="Tema de Natal" aria-pressed="true">🎄</button>
+    <button data-tema="azul" title="Azul" aria-label="Tema azul" aria-pressed="false"></button>
+    <button data-tema="rosa" title="Rosa" aria-label="Tema rosa" aria-pressed="false"></button>
+    <button data-tema="verde" title="Verde" aria-label="Tema verde" aria-pressed="false"></button>
+    <button data-tema="vermelho" title="Vermelho" aria-label="Tema vermelho" aria-pressed="false"></button>
+    <button data-tema="amarelo" title="Amarelo" aria-label="Tema amarelo" aria-pressed="false"></button>
+    </div>
+  </nav>
+
+  <main class="grade">
+    <!-- Cartão original -->
+    <div class="tela-hora" id="cartaoForm">
+      <!-- Gorro de Natal (só aparece no tema de Natal) -->
+      <svg class="gorro" viewBox="0 0 140 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="gGorro" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff4b4b"/><stop offset="1" stop-color="#a50f1c"/>
+          </linearGradient>
+          <radialGradient id="gPelo" cx="0.4" cy="0.35" r="0.8">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe3ea"/>
+          </radialGradient>
+        </defs>
+        <path d="M22 72 C 30 34, 62 10, 96 14 C 112 16, 124 26, 122 44 C 114 34, 104 32, 96 36 C 106 48, 112 60, 116 72 Z" fill="url(#gGorro)"/>
+        <path d="M40 60 C 48 38, 70 22, 94 22" stroke="rgba(255, 255, 255, 0.2)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <rect x="12" y="64" width="116" height="24" rx="12" fill="url(#gPelo)"/>
+        <circle cx="122" cy="46" r="11" fill="url(#gPelo)"/>
+      </svg>
+
+      <div class="modos" role="group" aria-label="Modo de exibição">
+        <button id="modoNovo" aria-pressed="true">✨ Novo</button>
+        <button id="modoClassico" aria-pressed="false">📋 Clássico</button>
+      </div>
+
+      <h1>Controle Jornada</h1>
+      <div class="relogio so-novo" id="relogio"></div>
+
+      <div class="aviso-jornada" title="A partir de 14/12: jornada com 1h de intervalo e hora extra limitada a 1h36 (máximo de 10h de trabalho no dia).">
+        🆕 Jornada atualizada (escala 5x2): <b id="avisoJornadaHoras">8h24</b> · HE até <b>1h36</b>
+      </div>
+
+      <label for="colagem">Colar horários (opcional)</label>
+      <input type="text" id="colagem" placeholder="Ex: 07:53  11:21  13:10" autocomplete="off">
+
+      <label for="entrada">Horário de Entrada</label>
+      <input type="time" id="entrada">
+
+      <label for="almocoInicio">Início do Almoço</label>
+      <input type="time" id="almocoInicio">
+
+      <label for="almocoFim">Fim do Almoço</label>
+      <input type="time" id="almocoFim">
+
+      <button class="botao so-classico" onclick="calcularClassico()">Calcular</button>
+      <div class="result so-classico" id="resultadoClassico"></div>
+
+      <p class="dica so-novo">⚡ O cálculo é feito automaticamente ao preencher os horários.</p>
+      <div class="erro so-novo" id="erro" role="alert"></div>
+
+      <div class="acoes so-novo">
+        <button class="link" id="botaoAvisar" aria-pressed="false" title="Mostra um aviso (e notificação, se permitido) na hora de sair">🔔 Me avise</button>
+        <button class="link" id="botaoLimpar">↺ Limpar</button>
+      </div>
+    </div>
+
+    <!-- Cartão de informações (aparece após calcular) -->
+    <section class="cartao-resultado so-novo" id="painel" aria-live="polite" hidden>
+      <!-- Compartilhar: ícone discreto no canto do cartão -->
+      <div class="compartilhar" id="compartilhar">
+        <button class="botao-compartilhar" id="botaoCompartilhar" aria-expanded="false" aria-controls="opcoesCompartilhar" title="Compartilhar meu horário" aria-label="Compartilhar meu horário">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        </button>
+        <div class="opcoes-compartilhar" id="opcoesCompartilhar" hidden>
+          <button data-acao="copiar">📋 Copiar texto</button>
+          <button data-acao="whatsapp">💬 WhatsApp</button>
+          <button data-acao="mais" id="compartilharMais" hidden>📤 Mais opções…</button>
+        </div>
+      </div>
+
+      <div class="resumo">
+        <div class="anel surgir" id="anel">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="gNormal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color: var(--tema-claro)"/><stop offset="1" style="stop-color: var(--tema-escuro)"/></linearGradient>
+              <linearGradient id="gIntervalo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+              <linearGradient id="gExtra" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+              <linearGradient id="gExcedido" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
+            </defs>
+            <circle class="trilho" cx="100" cy="100" r="86"/>
+            <circle class="progresso" id="anelProgresso" cx="100" cy="100" r="86"/>
+          </svg>
+          <div class="anel-centro">
+            <span class="chip" id="fase">Trabalhando</span>
+            <strong id="contagem">00:00:00</strong>
+            <small id="contagemLegenda">para a saída</small>
+          </div>
+        </div>
+
+        <div class="destaque surgir" style="--i:1">
+          <span class="rotulo" id="rotuloSaida">Saída planejada</span>
+          <div class="saida" id="saidaGrande">--:--</div>
+          <p id="mensagem"></p>
+          <div class="barra-pct"><span id="barraPct"></span></div>
+          <div class="pct-legenda" id="pctLegenda"></div>
+        </div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile surgir" style="--i:2">
+          <span>Intervalo real</span>
+          <strong id="tIntervalo">--:--</strong>
+          <small>Mínimo de 30min</small>
+        </div>
+        <div class="tile surgir" style="--i:3">
+          <span>Saída planejada</span>
+          <strong id="tSaida">--:--</strong>
+          <small id="tSaidaNota">Fim da jornada</small>
+        </div>
+        <div class="tile surgir" style="--i:4">
+          <span>Saída limite</span>
+          <strong id="tLimite">--:--</strong>
+          <small id="tLimiteNota">+1h36 de tolerância</small>
+        </div>
+      </div>
+
+      <h3 class="secao-titulo">Linha do tempo</h3>
+      <div class="lt surgir" style="--i:6">
+        <div class="lt-barra" id="ltBarra"></div>
+        <div class="lt-marcos" id="ltMarcos"></div>
+      </div>
+
+      <h3 class="secao-titulo" id="tituloInconsistencias">Inconsistências</h3>
+      <ul class="regras">
+        <li class="regra surgir" style="--i:7" id="regraInicio">
+          <span class="ico">✓</span>
+          <div><strong>Início do intervalo</strong><small>O intervalo não pode iniciar com menos de 3h de jornada</small></div>
+          <span class="selo">OK</span>
+        </li>
+        <li class="regra surgir" style="--i:8" id="regraIntervalo">
+          <span class="ico">✓</span>
+          <div><strong>Duração do intervalo</strong><small>O intervalo deve ter entre 30min e 3h</small></div>
+          <span class="selo">OK</span>
+        </li>
+        <li class="regra surgir" style="--i:9" id="regraFim">
+          <span class="ico">✓</span>
+          <div><strong>Fim de jornada</strong><small>Hora extra não pode passar de 1h36</small></div>
+          <span class="selo">OK</span>
+        </li>
+      </ul>
+
+      <p class="regras-rodape">
+        Jornada de <b id="textoJornada">8h24</b> + intervalo de <b>1h</b>. Intervalo menor que 1h antecipa a saída.
+        Tolerância de <b>1h36</b> de hora extra até a saída limite (máximo de 10h de trabalho no dia).
+      </p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    // Jornada (trabalho + 1h de intervalo). A página oculta "index.html#DSV" usa 10min a menos.
+    const JORNADA_PADRAO = 564; // 9h24: 8h24 de trabalho + 1h de intervalo (escala 5x2, desde 14/12)
+    const JORNADA_DSV = JORNADA_PADRAO - 10; // 9h14: 8h14 de trabalho + 1h de intervalo
+    let JORNADA_TOTAL = JORNADA_PADRAO;
+    const TOLERANCIA_HE = 96;   // 1h36 de hora extra permitida (limite de 10h de trabalho no dia)
+    const AVISO_LIMITE = 10;    // minutos antes da saída limite para avisar
+    const HORAS_LIMPEZA = [3, 23]; // horários salvos são apagados todo dia às 3h e às 23h (em ordem crescente)
+    const CHAVE = "controle-jornada";
+    const CHAVE_TEMA = "controle-jornada-tema-escolhido"; // gravado só quando a pessoa escolhe uma cor
+    const TEMA_PADRAO = "natal";
+    const CIRCUNFERENCIA = 2 * Math.PI * 86;
+
+    const $ = id => document.getElementById(id);
+    const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let modo = "novo"; // a tela sempre abre no modo novo
+    let jornada = null;
+    let ultimoTempoSaida = null;
+    let ultimoTempoLimite = null;
+    let avisarAtivo = false;
+    let audio = null;
+
+    $("anelProgresso").style.strokeDasharray = CIRCUNFERENCIA;
+    $("anelProgresso").style.strokeDashoffset = CIRCUNFERENCIA;
+
+    function Converter_Para_Minutos(timeStr) {
+      const [h, m] = timeStr.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function Converter_Para_Hora(minutes) {
+      const total = Math.abs(minutes) % 1440; // após a meia-noite volta para 00:00 (ex.: 25:48 → 01:48)
+      const h = Math.floor(total / 60).toString().padStart(2, "0");
+      const m = total % 60;
+      return `${h}:${m.toString().padStart(2, "0")}`;
+    }
+
+    function Converter_Segundos_Para_Hora(segundos) {
+      const s = Math.abs(segundos);
+      const h = Math.floor(s / 3600).toString().padStart(2, "0");
+      const m = Math.floor((s % 3600) / 60).toString().padStart(2, "0");
+      return `${h}:${m}:${(s % 60).toString().padStart(2, "0")}`;
+    }
+
+    function Formatar_Duracao(minutes) {
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      if (h && m) return `${h}h${m.toString().padStart(2, "0")}`;
+      return h ? `${h}h` : `${m}min`;
+    }
+
+    // 🔥 Função reutilizável para preencher campos
+    function preencherCampos(texto) {
+      const horarios = (texto.match(/\b\d{1,2}:\d{2}\b/g) || []).map(h => h.padStart(5, "0"));
+
+      if (horarios.length < 2) return;
+
+      ["entrada", "almocoInicio", "almocoFim"].forEach((id, i) => {
+        if (horarios[i]) $(id).value = horarios[i];
+      });
+
+      if (horarios.length >= 3 && modo === "novo") calcular();
+    }
+
+    // Digitar/colar no campo específico
+    $("colagem").addEventListener("input", e => preencherCampos(e.target.value));
+
+    // 🔥 Colar em qualquer input
+    document.querySelectorAll("input").forEach(input => {
+      input.addEventListener("paste", function(e) {
+        const texto = (e.clipboardData || window.clipboardData).getData("text");
+
+        // Se detectar múltiplos horários
+        if (texto.match(/\d{1,2}:\d{2}.*\d{1,2}:\d{2}/s)) {
+          e.preventDefault();
+          $("colagem").value = texto.trim().replace(/\s+/g, "  ");
+          preencherCampos(texto);
+        }
+      });
+
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") modo === "novo" ? calcular() : calcularClassico();
+      });
+    });
+
+    // Calcula sozinho ao alterar um horário; se algum for apagado, esconde o resultado
+    ["entrada", "almocoInicio", "almocoFim"].forEach(id => {
+      $(id).addEventListener("change", () => {
+        if (modo !== "novo") return;
+        if (todosPreenchidos()) {
+          calcular();
+        } else {
+          $("erro").classList.remove("ativo");
+          esconderPainel();
+        }
+      });
+    });
+
+    function todosPreenchidos() {
+      return $("entrada").value && $("almocoInicio").value && $("almocoFim").value;
+    }
+
+    // ---------- Troca de modo ----------
+    function definirModo(novoModo) {
+      if (novoModo === modo) return;
+      modo = novoModo;
+
+      document.body.classList.toggle("modo-classico", modo === "classico");
+      $("modoNovo").setAttribute("aria-pressed", modo === "novo");
+      $("modoClassico").setAttribute("aria-pressed", modo === "classico");
+
+      if (modo === "classico") {
+        $("erro").classList.remove("ativo");
+        esconderPainel();
+        $("resultadoClassico").innerHTML = "";
+        if (todosPreenchidos()) calcularClassico();
+      } else if (todosPreenchidos()) {
+        calcular();
+      }
+    }
+
+    $("modoNovo").addEventListener("click", () => definirModo("novo"));
+    $("modoClassico").addEventListener("click", () => definirModo("classico"));
+
+    // ---------- Modo clássico: cálculo do código original ----------
+    function calcularClassico() {
+      const entrada = document.getElementById("entrada").value;
+      const almocoInicio = document.getElementById("almocoInicio").value;
+      const almocoFim = document.getElementById("almocoFim").value;
+      const resultado = document.getElementById("resultadoClassico");
+
+      if (!entrada || !almocoInicio || !almocoFim) {
+        resultado.innerHTML = "<p class='error'>Preencha todos os campos!</p>";
+        return;
+      }
+
+      const entradaMin = Converter_Para_Minutos(entrada);
+      const almocoInicioMin = Converter_Para_Minutos(almocoInicio);
+      const almocoFimMin = Converter_Para_Minutos(almocoFim);
+
+      const intervaloReal = almocoFimMin - almocoInicioMin;
+
+      let heIntervalo = 0;
+      if (intervaloReal < 60) {
+        heIntervalo = 60 - intervaloReal;
+      }
+
+      const saidaPlanejada = JORNADA_TOTAL - (60 - intervaloReal) + entradaMin;
+      const saidaLimite = saidaPlanejada + TOLERANCIA_HE;
+
+      const agora = new Date();
+      const agoraMin = agora.getHours() * 60 + agora.getMinutes();
+      let tempoSaida = saidaPlanejada - agoraMin;
+
+      const inconsistenciaInicioIntervalo = (almocoInicioMin - entradaMin < 180) ? "Sim" : "Não";
+      const inconsistenciaIntervalo = (intervaloReal < 30 || intervaloReal > 180) ? "Sim" : "Não";
+      const inconsistenciaFimJornada = (agoraMin > saidaLimite ? "Sim" : "Não");
+
+      const corInicio = inconsistenciaInicioIntervalo === "Sim" ? "red" : "none";
+      const corIntervalo = inconsistenciaIntervalo === "Sim" ? "red" : "none";
+      const corFimJornada = inconsistenciaFimJornada === "Sim" ? "red" : "none";
+      const corHoraExtraVerdadeiro = agoraMin > saidaLimite ? "red" : "none";
+
+      if (almocoInicioMin < entradaMin || almocoFimMin < almocoInicioMin) {
+        resultado.innerHTML = "<p class='error'>Horários Divergentes</p>";
+        return;
+      }
+
+      resultado.innerHTML = `
+        <p><b>Intervalo Real:</b> ${Converter_Para_Hora(intervaloReal)}</p>
+        <p><b>HE Intervalo:</b> ${Converter_Para_Hora(heIntervalo)}</p>
+        <p><b>Saída Planejada:</b> ${Converter_Para_Hora(saidaPlanejada)}</p>
+        <p><b>Saída Limite:</b> ${Converter_Para_Hora(saidaLimite)}</p>
+        ${tempoSaida >= 0
+        ? `<p><b>Tempo para Saída:</b> ${Converter_Para_Hora(tempoSaida)}</p>`
+        : `<p><b>Tempo em Hora Extra:</b> <span style="color:${corHoraExtraVerdadeiro}">${Converter_Para_Hora(tempoSaida)}</span></p>`}
+
+        <hr>
+        <p><b><span class="info-circle" title="O Intervalo não pode iniciar com menos de 3h de Jornada">i</span> Inconsistência de Início Intervalo: </b><span style="color:${corInicio}">${inconsistenciaInicioIntervalo}</span></p>
+        <p><b><span class="info-circle" title="O Intervalo não pode ser maior que 3h">i</span> Inconsistência de Intervalo: </b><span style="color:${corIntervalo}">${inconsistenciaIntervalo}</span></p>
+        <p><b><span class="info-circle" title="Hora Extra acima de 1h36">i</span> Inconsistência Fim de Jornada: </b><span style="color:${corFimJornada}">${inconsistenciaFimJornada}</span></p>
+      `;
+    }
+
+    function mostrarErro(mensagem) {
+      const erro = $("erro");
+      erro.textContent = mensagem;
+      erro.classList.remove("ativo");
+      void erro.offsetWidth; // reinicia a animação
+      erro.classList.add("ativo");
+      esconderPainel();
+    }
+
+    // expiraEmSalvo: ao restaurar, mantém a validade original em vez de recalculá-la
+    function calcular(expiraEmSalvo) {
+      const entrada = $("entrada").value;
+      const almocoInicio = $("almocoInicio").value;
+      const almocoFim = $("almocoFim").value;
+
+      if (!entrada || !almocoInicio || !almocoFim) {
+        mostrarErro("Preencha todos os campos!");
+        return;
+      }
+
+      const entradaMin = Converter_Para_Minutos(entrada);
+      let almocoInicioMin = Converter_Para_Minutos(almocoInicio);
+      let almocoFimMin = Converter_Para_Minutos(almocoFim);
+
+      // Jornada que atravessa a meia-noite (ex.: entrada 18:00, almoço 00:30): conta como dia seguinte,
+      // desde que as distâncias sejam plausíveis; caso contrário, é erro de digitação
+      if (almocoInicioMin < entradaMin && almocoInicioMin + 1440 - entradaMin <= 720) almocoInicioMin += 1440;
+      if (almocoFimMin < almocoInicioMin && almocoFimMin + 1440 - almocoInicioMin <= 360) almocoFimMin += 1440;
+
+      if (almocoInicioMin < entradaMin || almocoFimMin < almocoInicioMin) {
+        mostrarErro("Horários Divergentes");
+        return;
+      }
+
+      const intervaloReal = almocoFimMin - almocoInicioMin;
+
+      const saidaPlanejada = JORNADA_TOTAL - (60 - intervaloReal) + entradaMin;
+      const saidaLimite = saidaPlanejada + TOLERANCIA_HE;
+
+      const expiraEm = expiraEmSalvo || calcularValidade(entradaMin, saidaLimite);
+
+      jornada = { entradaMin, almocoInicioMin, almocoFimMin, intervaloReal, saidaPlanejada, saidaLimite, expiraEm };
+      ultimoTempoSaida = null;
+      ultimoTempoLimite = null;
+
+      $("erro").classList.remove("ativo");
+      salvar();
+      renderizarResultado();
+      atualizar();
+    }
+
+    function renderizarResultado() {
+      const { entradaMin, almocoInicioMin, intervaloReal, saidaPlanejada, saidaLimite } = jornada;
+
+      $("saidaGrande").textContent = Converter_Para_Hora(saidaPlanejada);
+      $("rotuloSaida").textContent = saidaPlanejada >= 1440 ? "Saída planejada · dia seguinte" : "Saída planejada";
+      $("tIntervalo").textContent = Converter_Para_Hora(intervaloReal);
+      $("tSaida").textContent = Converter_Para_Hora(saidaPlanejada);
+      $("tSaidaNota").textContent = saidaPlanejada >= 1440 ? "Fim da jornada · dia seguinte" : "Fim da jornada";
+      $("tLimite").textContent = Converter_Para_Hora(saidaLimite);
+      $("tLimiteNota").textContent = saidaLimite >= 1440 ? "+1h36 · dia seguinte" : "+1h36 de tolerância";
+
+      const inconsistenciaInicioIntervalo = almocoInicioMin - entradaMin < 180;
+      const inconsistenciaIntervalo = intervaloReal < 30 || intervaloReal > 180;
+
+      definirRegra("regraInicio", inconsistenciaInicioIntervalo ? "falha" : "ok",
+        inconsistenciaInicioIntervalo ? `Iniciado com ${Formatar_Duracao(almocoInicioMin - entradaMin)}` : "OK");
+      definirRegra("regraIntervalo", inconsistenciaIntervalo ? "falha" : "ok",
+        inconsistenciaIntervalo ? `Intervalo de ${Formatar_Duracao(intervaloReal)}` : "OK");
+
+      renderizarLinhaTempo();
+
+      if ($("painel").hidden) mostrarPainel();
+    }
+
+    // Mostra o segundo cartão, deslizando o cartão original suavemente para o lado
+    function mostrarPainel() {
+      const painel = $("painel");
+      const form = $("cartaoForm");
+      const antes = form.getBoundingClientRect();
+
+      painel.hidden = false;
+      $("anelProgresso").style.strokeDashoffset = CIRCUNFERENCIA;
+      $("barraPct").style.width = "0";
+
+      // reinicia as animações de entrada
+      [painel, ...painel.querySelectorAll(".surgir")].forEach(el => {
+        el.style.animation = "none";
+        void el.offsetWidth;
+        el.style.animation = "";
+      });
+
+      const depois = form.getBoundingClientRect();
+      const dx = antes.left - depois.left;
+      const dy = antes.top - depois.top;
+      if ((dx || dy) && !semMovimento() && form.animate) {
+        form.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+          { duration: 550, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+        );
+      }
+    }
+
+    function esconderPainel() {
+      jornada = null;
+      $("painel").hidden = true;
+      delete document.body.dataset.fase;
+      document.title = "Controle de Jornada";
+    }
+
+    function definirRegra(id, estado, texto) {
+      const regra = $(id);
+      regra.classList.toggle("alerta", estado === "alerta");
+      regra.classList.toggle("falha", estado === "falha");
+      regra.querySelector(".ico").textContent = { ok: "✓", alerta: "!", falha: "✕" }[estado];
+      regra.querySelector(".selo").textContent = texto;
+      atualizarTituloInconsistencias();
+    }
+
+    // Vermelho com contador apenas quando há inconsistência de fato
+    function atualizarTituloInconsistencias() {
+      const titulo = $("tituloInconsistencias");
+      const falhas = document.querySelectorAll(".regra.falha").length;
+
+      titulo.classList.toggle("com-falha", falhas > 0);
+
+      const html = falhas > 0
+        ? `⚠ Inconsistências <span class="contador">${falhas}</span>`
+        : "Inconsistências";
+      if (titulo.innerHTML !== html) titulo.innerHTML = html;
+    }
+
+    function limitesLinhaTempo() {
+      return { inicio: jornada.entradaMin - 10, fim: jornada.saidaLimite + 10 };
+    }
+
+    function posicaoLinhaTempo(minutos) {
+      const { inicio, fim } = limitesLinhaTempo();
+      return Math.min(100, Math.max(0, ((minutos - inicio) / (fim - inicio)) * 100));
+    }
+
+    function renderizarLinhaTempo() {
+      const { entradaMin, almocoInicioMin, almocoFimMin, saidaPlanejada, saidaLimite } = jornada;
+      const pos = posicaoLinhaTempo;
+
+      const segmentos = [
+        ["trabalho primeiro", entradaMin, almocoInicioMin],
+        ["intervalo", almocoInicioMin, almocoFimMin],
+        ["trabalho", almocoFimMin, saidaPlanejada],
+        ["tolerancia", saidaPlanejada, saidaLimite]
+      ];
+
+      const marcos = [
+        [entradaMin, "Entrada"],
+        [almocoInicioMin, "Intervalo"],
+        [almocoFimMin, "Retorno"],
+        [saidaPlanejada, "Saída"],
+        [saidaLimite, "Limite"]
+      ];
+
+      $("ltBarra").innerHTML =
+        segmentos.map(([classe, de, ate]) =>
+          `<div class="lt-seg ${classe}" style="left:${pos(de)}%;width:${pos(ate) - pos(de)}%"></div>`).join("") +
+        `<div class="lt-futuro" id="ltFuturo"></div>` +
+        marcos.map(([m]) => `<div class="lt-tick" style="left:${pos(m)}%"></div>`).join("") +
+        `<div class="lt-agora" id="ltAgora"><span id="ltAgoraTexto"></span></div>`;
+
+      $("ltMarcos").innerHTML = marcos.map(([m, nome], i) => {
+        const p = pos(m);
+        const lado = p < 8 ? "esq" : p > 92 ? "dir" : "";
+        return `<div class="lt-marco ${i % 2 ? "linha2" : ""} ${lado}" style="left:${p}%"><b>${Converter_Para_Hora(m)}</b> ${nome}</div>`;
+      }).join("");
+    }
+
+    const TEXTO_FASE = {
+      antes: "Antes da entrada",
+      trabalhando: "Trabalhando",
+      intervalo: "No intervalo",
+      extra: "Hora extra",
+      excedido: "Limite excedido"
+    };
+
+    // Segundos desde a meia-noite em que a jornada começou.
+    // Depois da meia-noite, numa jornada que atravessa o dia, soma 24h para a contagem continuar certa.
+    function segundosDaJornada(agora, entradaMin, saidaLimite) {
+      const seg = agora.getHours() * 3600 + agora.getMinutes() * 60 + agora.getSeconds();
+      if (seg < entradaMin * 60 && seg + 86400 <= (saidaLimite + 60) * 60) return seg + 86400;
+      return seg;
+    }
+
+    function atualizar() {
+      const agora = new Date();
+
+      $("relogio").innerHTML = `${document.body.dataset.tema === "natal" ? "🎄" : "🕐"} <b>${agora.toLocaleTimeString("pt-BR")}</b> · ${agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}`;
+
+      if (!jornada) return;
+
+      // Página aberta além da validade (ex.: aba esquecida de um dia para o outro)
+      if (agora.getTime() > jornada.expiraEm) {
+        limparTudo();
+        mostrarToast("🧹 Os horários do dia foram limpos automaticamente.");
+        return;
+      }
+
+      const { entradaMin, almocoInicioMin, almocoFimMin, saidaPlanejada, saidaLimite } = jornada;
+      const agoraSeg = segundosDaJornada(agora, entradaMin, saidaLimite);
+      const agoraMin = Math.floor(agoraSeg / 60);
+      const tempoSaida = saidaPlanejada * 60 - agoraSeg;
+      const tempoLimite = saidaLimite * 60 - agoraSeg;
+
+      let fase;
+      if (agoraMin < entradaMin) fase = "antes";
+      else if (agoraMin > saidaLimite) fase = "excedido";
+      else if (tempoSaida <= 0) fase = "extra";
+      else if (agoraMin >= almocoInicioMin && agoraMin < almocoFimMin) fase = "intervalo";
+      else fase = "trabalhando";
+
+      const emExtra = fase === "extra" || fase === "excedido";
+      const progressoJornada = Math.min(1, Math.max(0, (agoraSeg - entradaMin * 60) / ((saidaPlanejada - entradaMin) * 60)));
+      const progressoAnel = emExtra
+        ? Math.min(1, (agoraSeg - saidaPlanejada * 60) / (TOLERANCIA_HE * 60))
+        : progressoJornada;
+
+      jornada.fase = fase; // usada no texto de compartilhar
+
+      // Anel
+      document.body.dataset.fase = fase;
+      $("anel").dataset.fase = fase;
+      $("anel").title = fase === "extra" ? "Clique para comemorar 🎉" : "";
+      $("fase").dataset.fase = fase;
+      $("fase").textContent = TEXTO_FASE[fase];
+      $("anelProgresso").style.strokeDashoffset = CIRCUNFERENCIA * (1 - progressoAnel);
+
+      const contagem = (tempoSaida < 0 ? "+" : "") + Converter_Segundos_Para_Hora(tempoSaida);
+      $("contagem").textContent = contagem;
+      $("contagemLegenda").textContent = tempoSaida > 0 ? "para a saída" : "em hora extra";
+
+      // Destaque
+      $("mensagem").innerHTML = mensagemDaFase(fase, progressoJornada);
+      $("barraPct").style.width = (progressoJornada * 100).toFixed(1) + "%";
+      $("pctLegenda").textContent = `${Math.floor(progressoJornada * 100)}% da jornada concluída`;
+
+      // Linha do tempo
+      const posAgora = posicaoLinhaTempo(agoraSeg / 60);
+      const marcador = $("ltAgora");
+      marcador.hidden = agoraSeg / 60 < limitesLinhaTempo().inicio;
+      marcador.style.left = posAgora + "%";
+      marcador.classList.toggle("borda-esq", posAgora < 8);
+      marcador.classList.toggle("borda-dir", posAgora > 92);
+      $("ltAgoraTexto").textContent = "Agora " + Converter_Para_Hora(agoraMin);
+      $("ltFuturo").style.left = posAgora + "%";
+
+      // Inconsistência de fim de jornada (agora acima da saída limite)
+      if (fase === "excedido") definirRegra("regraFim", "falha", `Excedido em ${Formatar_Duracao(agoraMin - saidaLimite)}`);
+      else if (fase === "extra") definirRegra("regraFim", "alerta", `Saia até ${Converter_Para_Hora(saidaLimite)}`);
+      else definirRegra("regraFim", "ok", "OK");
+
+      document.title = fase === "antes"
+        ? "Controle de Jornada"
+        : `${tempoSaida > 0 ? "⏳" : "⚠️"} ${contagem} · Controle de Jornada`;
+
+      // Avisos ao cruzar os horários com a página aberta
+      if (ultimoTempoSaida !== null && ultimoTempoSaida > 0 && tempoSaida <= 0) {
+        comemorar();
+        avisar("🎉 Jornada cumprida! Hora de ir embora.");
+      }
+      if (ultimoTempoLimite !== null && ultimoTempoLimite > AVISO_LIMITE * 60 && tempoLimite <= AVISO_LIMITE * 60) {
+        avisar(`⚠️ Faltam ${AVISO_LIMITE} min para a saída limite (${Converter_Para_Hora(saidaLimite)}).`);
+      }
+
+      ultimoTempoSaida = tempoSaida;
+      ultimoTempoLimite = tempoLimite;
+    }
+
+    function mensagemDaFase(fase, progresso) {
+      const { almocoFimMin, saidaPlanejada, saidaLimite } = jornada;
+      switch (fase) {
+        case "antes": return "Sua jornada ainda não começou. ☕";
+        case "intervalo": return `Bom almoço! 🍽️ Retorno às <b>${Converter_Para_Hora(almocoFimMin)}</b>.`;
+        case "extra": return `Jornada cumprida! 🎉 Saia até <b>${Converter_Para_Hora(saidaLimite)}</b> para evitar inconsistência.`;
+        case "excedido": return "Limite de hora extra ultrapassado. Registre a saída o quanto antes.";
+      }
+      if (progresso < 0.5) return `Ritmo firme — você sai às <b>${Converter_Para_Hora(saidaPlanejada)}</b>.`;
+      if (progresso < 0.85) return "Mais da metade concluída. 💪 Continue assim!";
+      return "Reta final! 🏁 Já pode ir se organizando.";
+    }
+
+    // ---------- Compartilhar ----------
+    // Uma frase descontraída conforme o momento do dia; cada envio sorteia uma versão
+    function textoCompartilhar() {
+      const { entradaMin, almocoFimMin, saidaPlanejada, saidaLimite, fase } = jornada;
+      const agoraMin = Math.floor(segundosDaJornada(new Date(), entradaMin, saidaLimite) / 60);
+      const restante = saidaPlanejada - agoraMin;
+
+      const saida = Converter_Para_Hora(saidaPlanejada) + (saidaPlanejada >= 1440 ? " (já de madrugada 🌙)" : "");
+      const falta = Formatar_Duracao(Math.max(restante, 1));
+      const extra = Formatar_Duracao(Math.max(-restante, 1));
+      const retorno = Converter_Para_Hora(almocoFimMin);
+      const entrada = Converter_Para_Hora(entradaMin);
+
+      const frases = {
+        antes: [
+          `Bom dia! Hoje eu entro às ${entrada} e saio às ${saida}. Bora que o dia promete! 💪`,
+          `Spoiler do dia: chego às ${entrada} e às ${saida} eu tô liberado(a)! 😎`
+        ],
+        trabalhando: restante <= 60 ? [
+          `Reta final! Saio às ${saida}, faltam só ${falta}! Já tô de olho na porta 👀🚪`,
+          `Falta pouquinho! Só mais ${falta} e às ${saida} eu tô livre! 🎉`,
+          `Contagem regressiva: ${falta} pra eu sair às ${saida}! Já pode ir esquentando o motor 🏃💨`
+        ] : [
+          `Oi! Hoje eu saio às ${saida} — faltam só ${falta} pra liberdade! 🏃💨`,
+          `Atualização oficial: saio às ${saida}! Ainda faltam ${falta}… mas quem tá contando? 👀⏳`,
+          `Anota aí: às ${saida} eu tô fora! Só faltam ${falta} 😄`
+        ],
+        intervalo: [
+          `Tô no almoço agora! Volto às ${retorno} e saio às ${saida} — faltam ${falta} 😋`,
+          `Pausa pro rango! Saio às ${saida}, faltam ${falta} (contando o almoço, claro 🍝)`
+        ],
+        extra: [
+          `Era pra eu sair às ${saida}… já tô há ${extra} na hora extra! Me salvem 😅`,
+          `Modo herói ativado: ${extra} de hora extra! A saída era às ${saida} 😮‍💨`
+        ],
+        excedido: [
+          `Passei do limite de hora extra! Era pra sair às ${saida} 😱 Tô indo embora AGORA! 🏃💨`
+        ]
+      }[fase];
+
+      return frases[Math.floor(Math.random() * frases.length)];
+    }
+
+    async function copiarTexto(texto) {
+      try {
+        await navigator.clipboard.writeText(texto);
+      } catch (e) {
+        // Alternativa para navegadores/arquivos locais sem acesso à área de transferência
+        const area = document.createElement("textarea");
+        area.value = texto;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      }
+    }
+
+    function mostrarOpcoesCompartilhar(mostrar) {
+      $("opcoesCompartilhar").hidden = !mostrar;
+      $("botaoCompartilhar").setAttribute("aria-expanded", mostrar);
+    }
+
+    $("compartilharMais").hidden = !navigator.share;
+
+    $("botaoCompartilhar").addEventListener("click", () => mostrarOpcoesCompartilhar($("opcoesCompartilhar").hidden));
+
+    $("opcoesCompartilhar").addEventListener("click", async e => {
+      const acao = e.target.closest("button")?.dataset.acao;
+      if (!acao || !jornada) return;
+
+      const texto = textoCompartilhar();
+      mostrarOpcoesCompartilhar(false);
+
+      if (acao === "copiar") {
+        await copiarTexto(texto);
+        mostrarToast("📋 Copiado! É só colar no Teams, WhatsApp ou e-mail.");
+      } else if (acao === "whatsapp") {
+        // Endereço direto: o redirecionamento do wa.me corrompe os emojis (viram "�").
+        // A mensagem também é copiada, para colar caso algum emoji ainda chegue quebrado.
+        await copiarTexto(texto);
+        window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(texto), "_blank", "noopener");
+        mostrarToast("💬 Abrindo o WhatsApp… a mensagem também foi copiada (Ctrl+V).");
+      } else if (acao === "mais") {
+        try { await navigator.share({ title: "Meu horário de hoje", text: texto }); }
+        catch (erro) { /* compartilhamento cancelado */ }
+      }
+    });
+
+    // Fecha ao clicar fora ou apertar Esc
+    document.addEventListener("click", e => {
+      if (!$("compartilhar").contains(e.target)) mostrarOpcoesCompartilhar(false);
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") mostrarOpcoesCompartilhar(false);
+    });
+
+    // ---------- Avisos ----------
+    function mostrarToast(texto) {
+      const toast = $("toast");
+      toast.textContent = texto;
+      toast.classList.add("ativo");
+      clearTimeout(mostrarToast.timer);
+      mostrarToast.timer = setTimeout(() => toast.classList.remove("ativo"), 6000);
+    }
+
+    function avisar(texto) {
+      mostrarToast(texto);
+      if (!avisarAtivo) return;
+      tocarSom();
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("Controle de Jornada", { body: texto, icon: "clock.png" });
+        }
+      } catch (e) { /* notificações indisponíveis */ }
+    }
+
+    function tocarSom() {
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        [659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = audio.createOscillator();
+          const ganho = audio.createGain();
+          const inicio = audio.currentTime + i * 0.16;
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          ganho.gain.setValueAtTime(0.0001, inicio);
+          ganho.gain.exponentialRampToValueAtTime(0.25, inicio + 0.02);
+          ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.5);
+          osc.connect(ganho).connect(audio.destination);
+          osc.start(inicio);
+          osc.stop(inicio + 0.55);
+        });
+      } catch (e) { /* áudio indisponível */ }
+    }
+
+    $("botaoAvisar").addEventListener("click", async () => {
+      avisarAtivo = !avisarAtivo;
+      $("botaoAvisar").setAttribute("aria-pressed", avisarAtivo);
+      if (!avisarAtivo) return;
+      try {
+        if ("Notification" in window && Notification.permission === "default") {
+          await Notification.requestPermission();
+        }
+      } catch (e) { /* segue só com aviso na página */ }
+      tocarSom();
+      mostrarToast("🔔 Combinado! Aviso na hora de sair e 10 min antes do limite.");
+    });
+
+    // ---------- Confete ----------
+    function comemorar() {
+      if (semMovimento()) return;
+
+      const canvas = $("confete");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = innerWidth * dpr;
+      canvas.height = innerHeight * dpr;
+      ctx.scale(dpr, dpr);
+
+      const estilo = getComputedStyle(document.body);
+      const tema = ["--tema-claro", "--tema-escuro", "--tema-botao"].map(v => estilo.getPropertyValue(v).trim());
+      const cores = [...tema, "#34d399", "#fbbf24", "#f472b6", "#ffffff"];
+      const pecas = Array.from({ length: 180 }, () => ({
+        x: innerWidth / 2 + (Math.random() - 0.5) * 240,
+        y: innerHeight * 0.4,
+        vx: (Math.random() - 0.5) * 16,
+        vy: -Math.random() * 15 - 5,
+        largura: Math.random() * 6 + 5,
+        altura: Math.random() * 10 + 6,
+        rotacao: Math.random() * Math.PI,
+        giro: (Math.random() - 0.5) * 0.3,
+        cor: cores[Math.floor(Math.random() * cores.length)]
+      }));
+
+      const inicio = performance.now();
+      (function quadro(t) {
+        const decorrido = t - inicio;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.globalAlpha = Math.max(0, 1 - decorrido / 4000);
+        pecas.forEach(p => {
+          p.vy += 0.32;
+          p.vx *= 0.99;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotacao += p.giro;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotacao);
+          ctx.fillStyle = p.cor;
+          ctx.fillRect(-p.largura / 2, -p.altura / 2, p.largura, p.altura * Math.abs(Math.cos(p.rotacao)));
+          ctx.restore();
+        });
+        if (decorrido < 4000) requestAnimationFrame(quadro);
+        else ctx.clearRect(0, 0, innerWidth, innerHeight);
+      })(inicio);
+    }
+
+    $("anel").addEventListener("click", () => {
+      if ($("anel").dataset.fase === "extra") comemorar();
+    });
+
+    // ---------- Persistência do dia ----------
+    // Os horários ficam salvos até o próximo horário de limpeza (HORAS_LIMPEZA)
+    // e são apagados em seguida, para não se confundirem com os de outro dia.
+    // Exceção: nunca apaga antes de 1h depois da saída limite, para não limpar no meio
+    // de uma jornada que atravessa a meia-noite.
+    function calcularValidade(entradaMin, saidaLimite) {
+      const agora = new Date();
+      const proximaHora = HORAS_LIMPEZA.find(h => h > agora.getHours());
+      const limpeza = new Date(agora);
+
+      if (proximaHora === undefined) {
+        limpeza.setDate(limpeza.getDate() + 1);
+        limpeza.setHours(HORAS_LIMPEZA[0], 0, 0, 0);
+      } else {
+        limpeza.setHours(proximaHora, 0, 0, 0);
+      }
+
+      const meiaNoiteDaJornada = agora.getTime() - agora.getMilliseconds() - segundosDaJornada(agora, entradaMin, saidaLimite) * 1000;
+      const fimDaJornada = meiaNoiteDaJornada + (saidaLimite + 60) * 60000;
+
+      return Math.max(limpeza.getTime(), fimDaJornada);
+    }
+
+    function salvar() {
+      try {
+        localStorage.setItem(CHAVE, JSON.stringify({
+          expiraEm: jornada.expiraEm,
+          entrada: $("entrada").value,
+          almocoInicio: $("almocoInicio").value,
+          almocoFim: $("almocoFim").value
+        }));
+      } catch (e) { /* armazenamento indisponível */ }
+    }
+
+    function restaurar() {
+      try {
+        const salvo = JSON.parse(localStorage.getItem(CHAVE));
+        if (!salvo) return;
+
+        if (!salvo.expiraEm || Date.now() > salvo.expiraEm) {
+          localStorage.removeItem(CHAVE);
+          return;
+        }
+
+        $("entrada").value = salvo.entrada;
+        $("almocoInicio").value = salvo.almocoInicio;
+        $("almocoFim").value = salvo.almocoFim;
+        calcular(salvo.expiraEm);
+      } catch (e) { /* nada salvo */ }
+    }
+
+    function limparTudo() {
+      ["colagem", "entrada", "almocoInicio", "almocoFim"].forEach(id => $(id).value = "");
+      $("erro").classList.remove("ativo");
+      esconderPainel();
+      try { localStorage.removeItem(CHAVE); } catch (e) { /* ignora */ }
+    }
+
+    $("botaoLimpar").addEventListener("click", () => {
+      limparTudo();
+      $("colagem").focus();
+    });
+
+    // ---------- Temas de cor ----------
+    const botoesTema = document.querySelectorAll(".temas-opcoes button");
+
+    function mostrarOpcoesTema(mostrar) {
+      $("temasOpcoes").hidden = !mostrar;
+      $("botaoTemas").setAttribute("aria-expanded", mostrar);
+    }
+
+    $("botaoTemas").addEventListener("click", () => mostrarOpcoesTema($("temasOpcoes").hidden));
+
+    // Fecha ao clicar fora ou apertar Esc
+    document.addEventListener("click", e => {
+      if (!$("temas").contains(e.target)) mostrarOpcoesTema(false);
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") mostrarOpcoesTema(false);
+    });
+
+    // salvar: true só quando a pessoa clica numa cor; quem nunca escolheu fica no tema padrão (Natal)
+    function aplicarTema(tema, salvar) {
+      const valido = [...botoesTema].some(b => b.dataset.tema === tema);
+      if (!valido) tema = TEMA_PADRAO;
+
+      document.body.dataset.tema = tema;
+      botoesTema.forEach(b => b.setAttribute("aria-pressed", b.dataset.tema === tema));
+      if (salvar) {
+        try { localStorage.setItem(CHAVE_TEMA, tema); } catch (e) { /* armazenamento indisponível */ }
+      }
+      controlarEfeitosNatal();
+    }
+
+    botoesTema.forEach(b => b.addEventListener("click", () => aplicarTema(b.dataset.tema, true)));
+
+    // ---------- Efeitos de Natal ----------
+    const canvasNeve = $("neve");
+    const ctxNeve = canvasNeve.getContext("2d");
+    let flocos = [];
+    let animacaoNeve = null;
+
+    // Cordão de luzes em "ondas" no topo da tela, com uma lâmpada no meio de cada onda
+    function montarLuzes() {
+      const largura = innerWidth;
+      const quantidade = Math.max(6, Math.round(largura / 56));
+      const passo = largura / quantidade;
+      const cores = ["#ff4d5e", "#ffd34d", "#4dff8a", "#4dc3ff", "#ff8ad8"];
+      let fio = "M 0 8";
+      let lampadas = "";
+
+      for (let i = 0; i < quantidade; i++) {
+        const meio = i * passo + passo / 2;
+        fio += ` Q ${meio} 30 ${(i + 1) * passo} 8`;
+        lampadas += `<span class="lampada" style="left:${meio}px;top:19px;--cor:${cores[i % cores.length]};` +
+          `--dur:${(1.2 + Math.random() * 1.6).toFixed(2)}s;--atraso:${(-Math.random() * 2).toFixed(2)}s;` +
+          `--giro:${(Math.random() * 16 - 8).toFixed(1)}deg"></span>`;
+      }
+
+      $("luzes").innerHTML =
+        `<svg viewBox="0 0 ${largura} 60" preserveAspectRatio="none"><path d="${fio}" fill="none" stroke="rgba(10, 25, 15, 0.75)" stroke-width="2"/></svg>` +
+        lampadas;
+    }
+
+    function novoFloco(espalhar) {
+      const raio = Math.random() * 2.6 + 0.8;
+      return {
+        x: Math.random() * innerWidth,
+        y: espalhar ? Math.random() * innerHeight : -10,
+        raio,
+        velocidade: raio * 0.35 + 0.2,
+        fase: Math.random() * Math.PI * 2,
+        alfa: Math.random() * 0.5 + 0.4
+      };
+    }
+
+    function prepararNeve() {
+      const dpr = window.devicePixelRatio || 1;
+      canvasNeve.width = innerWidth * dpr;
+      canvasNeve.height = innerHeight * dpr;
+      ctxNeve.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const quantidade = Math.min(140, Math.round(innerWidth * innerHeight / 11000));
+      flocos = Array.from({ length: quantidade }, () => novoFloco(true));
+    }
+
+    function desenharNeve(mover) {
+      ctxNeve.clearRect(0, 0, innerWidth, innerHeight);
+      ctxNeve.fillStyle = "#fff";
+      flocos.forEach(f => {
+        if (mover) {
+          f.y += f.velocidade;
+          f.fase += 0.01;
+          f.x += Math.sin(f.fase) * 0.4;
+          if (f.y > innerHeight + 10) Object.assign(f, novoFloco(false));
+        }
+        ctxNeve.globalAlpha = f.alfa;
+        ctxNeve.beginPath();
+        ctxNeve.arc(f.x, f.y, f.raio, 0, Math.PI * 2);
+        ctxNeve.fill();
+      });
+      ctxNeve.globalAlpha = 1;
+    }
+
+    function animarNeve() {
+      desenharNeve(true);
+      animacaoNeve = requestAnimationFrame(animarNeve);
+    }
+
+    // Liga a neve e o pisca-pisca só no tema de Natal (neve parada para quem prefere menos movimento)
+    function controlarEfeitosNatal() {
+      cancelAnimationFrame(animacaoNeve);
+      animacaoNeve = null;
+
+      if (document.body.dataset.tema !== "natal") {
+        ctxNeve.clearRect(0, 0, innerWidth, innerHeight);
+        return;
+      }
+
+      if (!flocos.length) prepararNeve();
+      if (!$("luzes").innerHTML) montarLuzes();
+      if (semMovimento()) desenharNeve(false);
+      else animarNeve();
+    }
+
+    window.addEventListener("resize", () => {
+      clearTimeout(controlarEfeitosNatal.timer);
+      controlarEfeitosNatal.timer = setTimeout(() => {
+        flocos = [];
+        $("luzes").innerHTML = "";
+        controlarEfeitosNatal();
+      }, 200);
+    });
+
+    let temaSalvo = null;
+    try {
+      temaSalvo = localStorage.getItem(CHAVE_TEMA);
+      localStorage.removeItem("controle-jornada-tema"); // chave antiga, que gravava "azul" para todos
+    } catch (e) { /* armazenamento indisponível */ }
+    aplicarTema(temaSalvo);
+
+    // Saudação de boas festas na primeira visita com o tema de Natal
+    try {
+      if (document.body.dataset.tema === "natal" && !localStorage.getItem("controle-jornada-saudacao-natal")) {
+        localStorage.setItem("controle-jornada-saudacao-natal", "1");
+        setTimeout(() => mostrarToast("🎄 Boas festas! Tema de Natal ativado — troque a cor no 🎨 se preferir."), 1200);
+      }
+    } catch (e) { /* armazenamento indisponível */ }
+
+    // ---------- Página oculta (#DSV) ----------
+    function aplicarJornada() {
+      JORNADA_TOTAL = location.hash.toUpperCase() === "#DSV" ? JORNADA_DSV : JORNADA_PADRAO;
+      $("textoJornada").textContent = Formatar_Duracao(JORNADA_TOTAL - 60);
+      $("avisoJornadaHoras").textContent = Formatar_Duracao(JORNADA_TOTAL - 60);
+    }
+
+    // Trocar o endereço com a página aberta recalcula com a jornada correspondente
+    window.addEventListener("hashchange", () => {
+      aplicarJornada();
+      if (!todosPreenchidos()) return;
+      if (modo === "novo") calcular();
+      else if ($("resultadoClassico").innerHTML.trim()) calcularClassico();
+    });
+
+    aplicarJornada();
+    restaurar();
+    atualizar();
+    setInterval(atualizar, 1000);
+  </script>
+
+  <!-- Contador de acessos (GoatCounter, sem cookies). A página #DSV é contada separadamente. -->
+  <script>
+    window.goatcounter = {
+      path: function(caminho) {
+        return location.hash.toUpperCase() === "#DSV" ? caminho + "#DSV" : caminho;
+      }
+    };
+  </script>
+  <script data-goatcounter="https://controle-jornada-kaue.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
